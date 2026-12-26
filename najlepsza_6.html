@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FIB MDT | Federal Investigation Bureau - San Andreas Field Office</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter, Rajdhani & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Rajdhani:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Rajdhani', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Zmienne CSS dla dynamicznej zmiany motywu */
+        :root {
+            --bg-primary: #060b14;
+            --bg-panel: rgba(13, 20, 36, 0.74);
+            --accent-color: #d4af37;
+            --grid-color: rgba(212, 175, 55, 0.06);
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: #e2e8f0;
+            overflow-x: hidden;
+            min-height: 100vh;
+            transition: background-color 0.25s ease;
+        }
+
+        /* Taktyczne tło CSS: siatka, winieta, delikatny radar */
+        .tactical-bg {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background:
+                radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--accent-color) 11%, transparent) 0%, transparent 45%),
+                radial-gradient(circle at 80% 75%, rgba(56, 189, 248, 0.06) 0%, transparent 45%),
+                radial-gradient(circle at center, transparent 35%, rgba(2, 4, 8, 0.90) 100%),
+                var(--bg-primary);
+            overflow: hidden;
+            transition: background 0.3s ease;
+        }
+
+        .tactical-grid {
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(var(--grid-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* Subtelny animowany radar w tle */
+        .radar-container {
+            position: absolute;
+            top: 50%;
+            left: 55%;
+            width: 680px;
+            height: 680px;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            border: 1px solid color-mix(in srgb, var(--accent-color) 14%, transparent);
+            pointer-events: none;
+            opacity: 0.45;
+        }
+
+        .radar-container::before,
+        .radar-container::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            border: 1px solid color-mix(in srgb, var(--accent-color) 10%, transparent);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .radar-container::before { width: 66%; height: 66%; }
+        .radar-container::after { width: 33%; height: 33%; }
+
+        .radar-sweep {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: conic-gradient(from 0deg, color-mix(in srgb, var(--accent-color) 18%, transparent) 0deg, transparent 60deg, transparent 360deg);
+            animation: radarSpin 14s linear infinite;
+        }
+
+        @keyframes radarSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Glassmorphism panele */
+        .glass {
+            background: var(--bg-panel);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        .accent-text { color: var(--accent-color); }
+        .accent-border { border-color: color-mix(in srgb, var(--accent-color) 40%, transparent); }
+        .accent-bg-soft { background-color: color-mix(in srgb, var(--accent-color) 15%, transparent); }
+        .accent-bg { background-color: var(--accent-color); }
+
+        .nav-btn.active {
+            background: linear-gradient(90deg, color-mix(in srgb, var(--accent-color) 20%, transparent) 0%, transparent 100%);
+            border-left: 3px solid var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        .tab-section {
+            display: none;
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        .tab-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--accent-color) 40%, transparent); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent-color); }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-amber-500/30 selection:text-white">
+
+    <!-- TŁO TAKTYCZNE -->
+    <div class="tactical-bg">
+        <div class="tactical-grid"></div>
+        <div class="radar-container">
+            <div class="radar-sweep"></div>
+        </div>
+    </div>
+
+    <!-- GÓRNY PASEK STATUSU + SZYBKA ZMIANA MOTYWU -->
+    <div class="bg-[#04070d]/90 border-b border-white/10 px-4 py-1.5 text-[10px] sm:text-xs font-mono tracking-wider flex flex-wrap items-center justify-between gap-2 sticky top-0 z-50 backdrop-blur-md">
+        <div class="flex items-center gap-2 accent-text">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>SZYFROWANE POŁĄCZENIE &bull; POZIOM DOSTĘPU: <span id="accessLevel">KONTROLA DOSTĘPU</span></span>
+        </div>
+        <div class="flex items-center gap-3 text-slate-400">
+            <!-- Szybka zmiana motywu (Dropdown) -->
+            <div class="relative">
+                <button id="themeDropdownBtn" class="flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 transition">
+                    <i class="fa-solid fa-palette accent-text"></i>
+                    <span class="hidden sm:inline">Motyw</span>
+                </button>
+                <div id="themeDropdownMenu" class="hidden absolute right-0 mt-2 w-56 glass accent-border rounded-xl p-3 space-y-2 z-50 shadow-2xl">
+                    <p class="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Szybka zmiana motywu</p>
+                    <div class="grid grid-cols-1 gap-1.5" id="quickThemePresets"></div>
+                    <div class="pt-2 border-t border-white/10 flex items-center justify-between">
+                        <span class="text-[10px] text-slate-300">Własny kolor tła:</span>
+                        <input type="color" id="quickBgPicker" class="w-7 h-6 rounded cursor-pointer bg-transparent border-0">
+                    </div>
+                </div>
+            </div>
+            <span class="hidden sm:inline"><i class="fa-solid fa-satellite-dish text-sky-400 mr-1"></i>SAT-LINK: ONLINE</span>
+            <span id="liveClock" class="text-slate-300 font-semibold">--:--:--</span>
+            <button type="button" onclick="logout()" class="px-2 py-0.5 rounded bg-white/5 hover:bg-red-500/15 text-slate-300 hover:text-red-300 border border-white/10 transition" title="Wyloguj z terminala">
+                <i class="fa-solid fa-right-from-bracket"></i><span class="hidden sm:inline ml-1">Wyloguj</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="flex flex-col lg:flex-row min-h-[calc(100vh-34px)]">
+
+        <!-- PASEK MOBILNY -->
+        <header class="lg:hidden glass sticky top-[33px] z-40 px-4 py-3 flex items-center justify-between border-b border-white/10">
+            <div class="flex items-center gap-3">
+                <svg class="w-9 h-9" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M32 4L8 14V30C8 46.5 18.2 56.5 32 60C45.8 56.5 56 46.5 56 30V14L32 4Z" fill="#0d1424" stroke="var(--accent-color)" stroke-width="3"/>
+                    <path d="M32 14L35.5 23.5H45.5L37.5 29.5L40.5 39L32 33L23.5 39L26.5 29.5L18.5 23.5H28.5L32 14Z" fill="var(--accent-color)"/>
+                    <text x="32" y="51" text-anchor="middle" fill="#f8fafc" font-size="10" font-weight="bold" font-family="Rajdhani, sans-serif">FIB</text>
+                </svg>
+                <div>
+                    <h1 class="font-display font-bold text-lg tracking-wider text-white leading-none">FIB <span class="accent-text">MDT</span></h1>
+                    <p class="text-[10px] text-slate-400 uppercase tracking-widest">San Andreas Field Office</p>
+                </div>
+            </div>
+            <button id="mobileMenuBtn" class="p-2 rounded-lg bg-white/5 accent-text hover:bg-white/10">
+                <i class="fa-solid fa-bars text-xl"></i>
+            </button>
+        </header>
+
+        <!-- SIDEBAR -->
+        <aside id="sidebar" class="fixed lg:sticky top-[33px] left-0 z-50 h-[calc(100vh-33px)] w-68 lg:w-64 glass border-r border-white/10 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
+            <!-- Logo FIB -->
+            <div class="p-5 border-b border-white/10 flex items-center gap-3">
+                <svg class="w-12 h-12 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M32 3L7 13V30C7 47.2 17.8 57.5 32 61C46.2 57.5 57 47.2 57 30V13L32 3Z" fill="#0d1424" stroke="var(--accent-color)" stroke-width="2.5"/>
+                    <path d="M32 7L11 15.5V30C11 44.5 20 53.5 32 56.5C44 53.5 53 44.5 53 30V15.5L32 7Z" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+                    <path d="M32 13L35.2 22H44.5L37 27.5L39.8 36.5L32 31L24.2 36.5L27 27.5L19.5 22H28.8L32 13Z" fill="var(--accent-color)"/>
+                    <text x="32" y="49" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700" font-family="Rajdhani, sans-serif" letter-spacing="1">FIB</text>
+                </svg>
+                <div>
+                    <h1 class="font-display font-bold text-lg tracking-wide text-white leading-tight">FEDERAL INVESTIGATION <span class="accent-text">BUREAU</span></h1>
+                    <p class="text-[9px] text-slate-400 uppercase tracking-widest mt-0.5">San Andreas Field Office</p>
+                </div>
+            </div>
+
+            <!-- Nawigacja -->
+            <nav class="flex-1 py-4 px-2.5 space-y-1 overflow-y-auto">
+                <p class="px-3 text-[10px] font-mono text-slate-500 uppercase tracking-widest mb-2">System MDT</p>
+
+                <button onclick="switchTab('centrala')" data-tab="centrala" class="nav-btn active w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition border-l-3 border-transparent">
+                    <i class="fa-solid fa-landmark-dome w-5 text-center"></i>
+                    <span>Dashboard</span>
+                </button>
+
+                <button onclick="switchTab('bolo')" data-tab="bolo" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition border-l-3 border-transparent">
+                    <i class="fa-solid fa-triangle-exclamation w-5 text-center"></i>
+                    <span>Listy Gończe (BOLO)</span>
+                    <span id="badgeBolo" class="ml-auto text-[11px] bg-red-500/20 text-red-400 border border-red-500/30 px-2 py-0.5 rounded-full font-mono">4</span>
+                </button>
+
+                <button onclick="switchTab('sprawy')" data-tab="sprawy" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition border-l-3 border-transparent">
+                    <i class="fa-solid fa-folder-open w-5 text-center"></i>
+                    <span>Akta Spraw</span>
+                    <span id="badgeCases" class="ml-auto text-[11px] bg-sky-500/20 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded-full font-mono">3</span>
+                </button>
+
+                <button onclick="switchTab('agenci')" data-tab="agenci" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition border-l-3 border-transparent">
+                    <i class="fa-solid fa-user-shield w-5 text-center"></i>
+                    <span>Baza Agentów FIB</span>
+                </button>
+
+                <button onclick="requestAdminAccess()" data-tab="admin" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition border-l-3 border-transparent">
+                    <i class="fa-solid fa-user-lock w-5 text-center"></i>
+                    <span>Panel administratora</span>
+                    <i class="fa-solid fa-lock text-[10px] text-slate-500 ml-auto"></i>
+                </button>
+
+                <button onclick="switchTab('ustawienia')" data-tab="ustawienia" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition border-l-3 border-transparent">
+                    <i class="fa-solid fa-sliders w-5 text-center"></i>
+                    <span>Ustawienia</span>
+                </button>
+            </nav>
+
+            <!-- Stopka z informacją o operatorze terminala -->
+            <div class="p-3.5 border-t border-white/10">
+                <div class="flex items-center gap-3 p-2.5 rounded-xl bg-white/5 accent-border border">
+                    <div class="w-9 h-9 rounded-full accent-bg-soft accent-border border flex items-center justify-center accent-text shrink-0">
+                        <i class="fa-solid fa-user-secret text-base"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <p id="terminalOperatorName" class="text-sm font-semibold text-white truncate">Oczekiwanie na logowanie</p>
+                        <p id="terminalOperatorId" class="text-[10px] font-mono accent-text truncate">ID: ---</p>
+                        <p class="text-[9px] font-mono text-emerald-400 flex items-center gap-1 mt-0.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Terminal Aktywny
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <div id="sidebarOverlay" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 hidden lg:hidden"></div>
+
+        <!-- GŁÓWNA ZAWARTOŚĆ -->
+        <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+
+            <!-- ======================= 1. DASHBOARD ======================= -->
+            <section id="tab-centrala" class="tab-section active space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="font-display text-3xl font-bold text-white tracking-wide">Centrala <span class="accent-text">FIB</span></h2>
+                        <p class="text-slate-400 text-sm">Operacyjny podgląd stanu bezpieczeństwa w stanie San Andreas.</p>
+                    </div>
+                    <button onclick="openModal('addBoloModal')" class="px-4 py-2 rounded-xl bg-red-600/90 hover:bg-red-500 text-white text-sm font-semibold shadow-lg transition flex items-center gap-2">
+                        <i class="fa-solid fa-bullhorn"></i> Wydaj BOLO
+                    </button>
+                </div>
+
+                <!-- Statystyki -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                    <div class="glass accent-border rounded-2xl p-5 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-mono text-slate-400 uppercase">Agenci</p>
+                            <h3 class="font-display text-3xl font-bold text-white mt-1" id="statActiveAgents">0</h3>
+                            <p class="text-xs text-emerald-400 mt-1"><i class="fa-solid fa-circle-dot mr-1"></i>Baza Agentów FIB</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl accent-bg-soft accent-border border flex items-center justify-center accent-text text-xl">
+                            <i class="fa-solid fa-user-secret"></i>
+                        </div>
+                    </div>
+
+                    <div class="glass rounded-2xl p-5 border border-red-500/25 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-mono text-slate-400 uppercase">Poszukiwani (Most Wanted)</p>
+                            <h3 class="font-display text-3xl font-bold text-red-400 mt-1" id="statWantedCount">2</h3>
+                            <p class="text-xs text-red-300/80 mt-1">Priorytet Krytyczny</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400 text-xl">
+                            <i class="fa-solid fa-crosshairs"></i>
+                        </div>
+                    </div>
+
+                    <div class="glass rounded-2xl p-5 border border-sky-500/20 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-mono text-slate-400 uppercase">Otwarte Śledztwa</p>
+                            <h3 class="font-display text-3xl font-bold text-sky-400 mt-1" id="statOpenCases">2</h3>
+                            <p class="text-xs text-slate-400 mt-1">Klasyfikacja: Tajne</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 text-xl">
+                            <i class="fa-solid fa-folder-open"></i>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- 2 kolumny: Alerty BOLO i Dyżurujące jednostki -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 glass rounded-2xl overflow-hidden">
+                        <div class="p-4 border-b border-white/10 flex items-center justify-between bg-white/5">
+                            <h3 class="font-display text-xl font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-tower-broadcast text-red-400"></i> Ostatnie komunikaty i alerty BOLO
+                            </h3>
+                            <button onclick="switchTab('bolo')" class="text-xs accent-text hover:underline">Wszystkie &rarr;</button>
+                        </div>
+                        <div id="centralaAlertsList" class="divide-y divide-white/5 p-2"></div>
+                    </div>
+
+                    <div class="glass rounded-2xl overflow-hidden">
+                        <div class="p-4 border-b border-white/10 bg-white/5">
+                            <h3 class="font-display text-xl font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-radio text-sky-400"></i> Jednostki na służbie
+                            </h3>
+                        </div>
+                        <div id="centralaUnitsList" class="p-4 space-y-3"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ======================= 2. BAZA OBYWATELI ======================= -->
+            <section id="tab-kartoteka" class="tab-section space-y-6">
+                <div>
+                    <h2 class="font-display text-3xl font-bold text-white tracking-wide">Baza <span class="accent-text">Obywateli</span></h2>
+                    <p class="text-slate-400 text-sm">Kliknij wybraną osobę, aby otworzyć pełne akta, zmienić status (Czysty / Obserwowany / Poszukiwany) lub dodać notatkę.</p>
+                </div>
+
+                <div class="glass rounded-2xl p-4">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="citizenSearch" placeholder="Szukaj po imieniu, nazwisku, numerze SSN lub powiązaniach..." class="w-full bg-slate-950/70 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400 transition">
+                    </div>
+                </div>
+
+                <div class="glass rounded-2xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-white/5 text-slate-400 text-xs font-mono uppercase tracking-wider">
+                                <tr>
+                                    <th class="px-5 py-3.5">Imię i Nazwisko</th>
+                                    <th class="px-5 py-3.5">SSN / ID</th>
+                                    <th class="px-5 py-3.5">Status</th>
+                                    <th class="px-5 py-3.5">Licencje</th>
+                                    <th class="px-5 py-3.5">Powiązania</th>
+                                    <th class="px-5 py-3.5 text-right">Akta</th>
+                                </tr>
+                            </thead>
+                            <tbody id="citizensTableBody" class="divide-y divide-white/5"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ======================= 3. LISTY GOŃCZE (BOLO) ======================= -->
+            <section id="tab-bolo" class="tab-section space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="font-display text-3xl font-bold text-white tracking-wide">Listy Gończe <span class="text-red-400">(BOLO)</span></h2>
+                        <p class="text-slate-400 text-sm">Aktywne komunikaty poszukiwawcze osób oraz pojazdów na terenie San Andreas. Listy tymczasowe wygasają automatycznie.</p>
+                    </div>
+                    <button onclick="openModal('addBoloModal')" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-semibold shadow-lg transition flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Dodaj nowe BOLO
+                    </button>
+                </div>
+
+                <div class="glass rounded-2xl p-4">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="boloSearch" placeholder="Szukaj w BOLO (nazwa, lokalizacja, powód, typ)..." class="w-full bg-slate-950/70 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-red-400 transition">
+                    </div>
+                </div>
+
+                <div id="boloGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+            </section>
+
+            <!-- ======================= 4. AKTA SPRAW (CASE FILES) ======================= -->
+            <section id="tab-sprawy" class="tab-section space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="font-display text-3xl font-bold text-white tracking-wide">Akta Spraw <span class="text-sky-400">(Case Files)</span></h2>
+                        <p class="text-slate-400 text-sm">Dokumentacja operacyjna, śledztwa federalne oraz raporty wywiadowcze.</p>
+                    </div>
+                    <button onclick="openModal('addCaseModal')" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold shadow-lg transition flex items-center gap-2">
+                        <i class="fa-solid fa-folder-plus"></i> Otwórz nową sprawę
+                    </button>
+                </div>
+
+                <div class="glass rounded-2xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-white/5 text-slate-400 text-xs font-mono uppercase tracking-wider">
+                                <tr>
+                                    <th class="px-5 py-3.5">Nr Sprawy</th>
+                                    <th class="px-5 py-3.5">Kryptonim</th>
+                                    <th class="px-5 py-3.5">Prowadzący</th>
+                                    <th class="px-5 py-3.5">Tajność</th>
+                                    <th class="px-5 py-3.5">Status</th>
+                                    <th class="px-5 py-3.5 text-right">Akcje</th>
+                                </tr>
+                            </thead>
+                            <tbody id="casesTableBody" class="divide-y divide-white/5"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ======================= 5. REJESTR POJAZDÓW ======================= -->
+            <section id="tab-pojazdy" class="tab-section space-y-6">
+                <div>
+                    <h2 class="font-display text-3xl font-bold text-white tracking-wide">Rejestr <span class="accent-text">Pojazdów</span></h2>
+                    <p class="text-slate-400 text-sm">Centralna baza tablic rejestracyjnych, właścicieli oraz statusów kradzieży (DMV).</p>
+                </div>
+
+                <div class="glass rounded-2xl p-4">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="vehicleSearch" placeholder="Szukaj po numerze rejestracyjnym, modelu lub właścicielu..." class="w-full bg-slate-950/70 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400 transition">
+                    </div>
+                </div>
+
+                <div class="glass rounded-2xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-white/5 text-slate-400 text-xs font-mono uppercase tracking-wider">
+                                <tr>
+                                    <th class="px-5 py-3.5">Tablica</th>
+                                    <th class="px-5 py-3.5">Model Pojazdu</th>
+                                    <th class="px-5 py-3.5">Kolor</th>
+                                    <th class="px-5 py-3.5">Właściciel</th>
+                                    <th class="px-5 py-3.5">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="vehiclesTableBody" class="divide-y divide-white/5"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ======================= 6. BAZA AGENTÓW FIB ======================= -->
+            <section id="tab-agenci" class="tab-section space-y-6">
+                <div>
+                    <h2 class="font-display text-3xl font-bold text-white tracking-wide">Baza Agentów <span class="accent-text">FIB</span></h2>
+                    <p class="text-slate-400 text-sm">Wykaz kadry operacyjnej, rang służbowych i numerów odznak.</p>
+                </div>
+
+                <div class="flex justify-end">
+                    <button id="addAgentButton" type="button" onclick="openAddAgentModal()" class="hidden px-4 py-2 rounded-xl accent-bg hover:brightness-110 text-slate-950 text-sm font-bold shadow-lg transition"><i class="fa-solid fa-user-plus mr-1.5"></i> Dodaj agenta</button>
+                </div>
+
+                <div class="glass rounded-2xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-white/5 text-slate-400 text-xs font-mono uppercase tracking-wider">
+                                <tr>
+                                    <th class="px-5 py-3.5">Odznaka</th>
+                                    <th class="px-5 py-3.5">Agent</th>
+                                    <th class="px-5 py-3.5">Ranga</th>
+                                    <th id="agentActionsHeader" class="px-5 py-3.5 hidden">Akcje</th>
+                                </tr>
+                            </thead>
+                            <tbody id="agentsTableBody" class="divide-y divide-white/5"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ======================= 7. PANEL ADMINISTRATORA ======================= -->
+            <section id="tab-admin" class="tab-section space-y-6">
+                <div>
+                    <h2 class="font-display text-3xl font-bold text-white tracking-wide">Panel <span class="accent-text">Administratora</span></h2>
+                    <p class="text-slate-400 text-sm">Tworzenie kont pracowników i nadawanie unikatowych identyfikatorów terminala MDT.</p>
+                </div>
+
+                <div class="grid grid-cols-1 xl:grid-cols-5 gap-6">
+                    <div class="xl:col-span-3 glass rounded-2xl overflow-hidden">
+                        <div class="p-5 border-b border-white/10 flex items-center gap-3 bg-white/5">
+                            <div class="w-10 h-10 rounded-xl accent-bg-soft accent-border border flex items-center justify-center accent-text">
+                                <i class="fa-solid fa-id-card-clip"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-display text-xl font-bold text-white">Nowe konto pracownika</h3>
+                                <p class="text-xs text-slate-400">Dane dostępowe są tworzone lokalnie na tym terminalu. Konto automatycznie dodaje agenta do bazy FIB.</p>
+                            </div>
+                        </div>
+                        <form id="createEmployeeForm" class="p-5 space-y-4">
+                            <div>
+                                <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Imię i nazwisko</label>
+                                <input id="employeeFullName" type="text" required placeholder="np. Alex Morgan" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Data urodzenia</label>
+                                    <input id="employeeBirthDate" type="date" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Telefon</label>
+                                    <input id="employeePhone" type="tel" placeholder="np. 555-0101" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Stanowisko / ranga</label>
+                                    <input id="employeeRank" type="text" required placeholder="Agent terenowy" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Numer odznaki</label>
+                                    <input id="employeeBadge" type="text" required maxlength="20" placeholder="Generuj dane dostępu" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none">
+                                </div>
+                            </div>
+                            <div class="pt-4 border-t border-white/10 space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-3">
+                                    <p class="text-xs font-mono text-slate-400 uppercase">Dane dostępowe</p>
+                                    <button type="button" onclick="generateEmployeeCredentials()" class="px-3 py-1.5 rounded-lg accent-bg-soft accent-text accent-border border text-xs font-semibold hover:bg-white/10 transition"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Generuj dane dostępu</button>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div>
+                                        <label class="block text-[10px] font-mono text-slate-500 uppercase mb-1">Unikatowe ID</label>
+                                        <input id="employeeId" type="text" readonly required placeholder="Wygeneruj dane" class="w-full bg-slate-950/70 border border-white/10 rounded-xl px-3 py-2 text-xs font-mono accent-text focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-mono text-slate-500 uppercase mb-1">Login</label>
+                                        <input id="employeeLogin" type="text" readonly required placeholder="Wygeneruj dane" class="w-full bg-slate-950/70 border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-mono text-slate-500 uppercase mb-1">Hasło jednorazowe</label>
+                                        <input id="employeePassword" type="text" readonly required placeholder="Wygeneruj dane" class="w-full bg-slate-950/70 border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none">
+                                    </div>
+                                </div>
+                                <div id="employeeCredentialsSummary" class="hidden text-xs bg-emerald-500/10 border border-emerald-500/25 rounded-xl p-3 text-emerald-100"></div>
+                            </div>
+                            <div class="flex justify-end pt-1">
+                                <button type="submit" class="px-5 py-2.5 rounded-xl accent-bg hover:brightness-110 text-slate-950 text-sm font-bold shadow-lg transition"><i class="fa-solid fa-user-plus mr-1.5"></i> Utwórz konto pracownika</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="xl:col-span-2 glass rounded-2xl overflow-hidden">
+                        <div class="p-5 border-b border-white/10 bg-white/5">
+                            <h3 class="font-display text-xl font-bold text-white">Utworzone konta</h3>
+                            <p class="text-xs text-slate-400 mt-0.5">Pracownicy z dostępem do tego terminala.</p>
+                        </div>
+                        <div id="employeesList" class="p-4 space-y-3 max-h-[590px] overflow-y-auto"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ======================= 8. USTAWIENIA (THEME CUSTOMIZER) ======================= -->
+            <section id="tab-ustawienia" class="tab-section space-y-6">
+                <div>
+                    <h2 class="font-display text-3xl font-bold text-white tracking-wide">Ustawienia <span class="accent-text">Wyglądu</span></h2>
+                    <p class="text-slate-400 text-sm">Personalizacja motywu kolorystycznego i tła terminala MDT. Wszystkie zmiany zapisują się lokalnie.</p>
+                </div>
+
+                <div class="glass rounded-2xl p-6 max-w-3xl space-y-6">
+                    <div class="flex items-center justify-between gap-4 border-b border-white/10 pb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl accent-bg-soft accent-border border flex items-center justify-center accent-text">
+                                <i class="fa-solid fa-palette text-lg"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-display text-xl font-bold text-white">Motyw i Kolor Tła</h3>
+                                <p class="text-xs text-slate-400">Zmiany są zapisywane automatycznie w localStorage.</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="resetTheme()" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-200 font-medium flex items-center gap-2 transition">
+                            <i class="fa-solid fa-rotate-left"></i> Resetuj domyślne
+                        </button>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <p class="text-xs font-mono text-slate-400 uppercase">Gotowe presety taktyczne</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5" id="settingsThemePresets"></div>
+                    </div>
+
+                    <div class="pt-4 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <label class="bg-slate-950/60 p-3.5 rounded-xl border border-white/10 flex items-center justify-between cursor-pointer hover:border-white/25 transition">
+                            <div>
+                                <p class="text-xs font-semibold text-white">Kolor tła (--bg-primary)</p>
+                                <p class="text-[10px] font-mono text-slate-400" id="bgHexLabel">#060b14</p>
+                            </div>
+                            <input type="color" id="customBgPicker" class="w-9 h-9 rounded-lg cursor-pointer bg-transparent border-0">
+                        </label>
+
+                        <label class="bg-slate-950/60 p-3.5 rounded-xl border border-white/10 flex items-center justify-between cursor-pointer hover:border-white/25 transition">
+                            <div>
+                                <p class="text-xs font-semibold text-white">Kolor akcentu (--accent-color)</p>
+                                <p class="text-[10px] font-mono text-slate-400" id="accentHexLabel">#d4af37</p>
+                            </div>
+                            <input type="color" id="customAccentPicker" class="w-9 h-9 rounded-lg cursor-pointer bg-transparent border-0">
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MODAL: AKTA OSOBOWE OBYWATELA -->
+    <div id="citizenModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass accent-border rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="p-5 border-b border-white/10 flex items-center justify-between bg-white/5">
+                <div>
+                    <h3 id="modalCitizenName" class="font-display text-2xl font-bold text-white">Imię Nazwisko</h3>
+                    <p id="modalCitizenSSN" class="text-xs font-mono accent-text">SSN: ---</p>
+                </div>
+                <button onclick="closeModal('citizenModal')" class="text-slate-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="bg-slate-950/60 p-3.5 rounded-xl border border-white/5">
+                        <p class="text-[11px] font-mono text-slate-400 uppercase mb-1">Powiązania / Organizacja</p>
+                        <p id="modalCitizenOrg" class="text-sm font-semibold text-white">---</p>
+                    </div>
+                    <div class="bg-slate-950/60 p-3.5 rounded-xl border border-white/5">
+                        <p class="text-[11px] font-mono text-slate-400 uppercase mb-1">Licencje</p>
+                        <p id="modalCitizenLicenses" class="text-sm text-sky-300">---</p>
+                    </div>
+                </div>
+
+                <!-- Zmiana statusu -->
+                <div class="bg-white/5 p-4 rounded-xl border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-mono text-slate-400 uppercase">Status w systemie FIB</p>
+                        <p class="text-sm text-slate-300">Natychmiastowa aktualizacja statusu poszukiwawczego.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="modalCitizenStatusSelect" class="bg-slate-900 border border-white/15 rounded-lg px-3 py-2 text-sm text-white focus:outline-none">
+                            <option value="Czysty">Czysty</option>
+                            <option value="Obserwowany">Obserwowany</option>
+                            <option value="Poszukiwany">Poszukiwany</option>
+                        </select>
+                        <button onclick="saveCitizenStatus()" class="px-4 py-2 rounded-lg accent-bg text-slate-950 font-semibold text-sm transition">Zapisz</button>
+                    </div>
+                </div>
+
+                <!-- Notatki agentów -->
+                <div class="space-y-3">
+                    <h4 class="font-display text-lg font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-clipboard-list text-sky-400"></i> Notatki operacyjne agentów
+                    </h4>
+                    <div id="modalCitizenNotes" class="space-y-2 max-h-44 overflow-y-auto pr-1"></div>
+                    <form id="addNoteForm" class="flex gap-2 pt-2">
+                        <input type="text" id="newNoteInput" required placeholder="Wpisz nową notatkę operacyjną..." class="flex-1 bg-slate-950/70 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none">
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold transition">Dodaj</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: DODAJ BOLO -->
+    <div id="addBoloModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass rounded-2xl w-full max-w-md border border-red-500/35 overflow-hidden">
+            <div class="p-5 border-b border-white/10 flex items-center justify-between bg-red-950/20">
+                <h3 class="font-display text-xl font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation text-red-400"></i> Nowy List Gończy (BOLO)
+                </h3>
+                <button onclick="closeModal('addBoloModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form id="addBoloForm" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Typ celu</label>
+                    <select id="boloType" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white">
+                        <option value="OSOBA">Osoba</option>
+                        <option value="POJAZD">Pojazd</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Nazwa / Imię i nazwisko / Model</label>
+                    <input type="text" id="boloTitle" required placeholder="np. Viktor Kovacs lub Czarny Kuruma (XYZ 991)" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Poziom zagrożenia</label>
+                    <select id="boloThreat" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white">
+                        <option value="Krytyczny">Krytyczny</option>
+                        <option value="Wysoki">Wysoki</option>
+                        <option value="Średni">Średni</option>
+                    </select>
+                </div>
+                <div class="rounded-xl bg-amber-500/5 border border-amber-500/20 p-3 space-y-3">
+                    <label class="flex items-center gap-2 text-sm text-slate-200 cursor-pointer">
+                        <input id="boloTemporary" type="checkbox" class="w-4 h-4 accent-amber-400">
+                        <span><i class="fa-solid fa-hourglass-half text-amber-400 mr-1"></i> List tymczasowy</span>
+                    </label>
+                    <div id="boloTemporaryDurationWrap" class="hidden">
+                        <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Czas obowiązywania (1–72 godz.)</label>
+                        <input id="boloTemporaryHours" type="number" min="1" max="72" value="24" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+                        <p class="text-[10px] text-amber-300/80 mt-1">Po upływie czasu list zostanie automatycznie usunięty.</p>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Ostatnia znana lokalizacja</label>
+                    <input type="text" id="boloLocation" required placeholder="np. Blaine County, Sandy Shores" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Powód poszukiwania</label>
+                    <textarea id="boloReason" required rows="3" placeholder="Opisz zarzuty lub okoliczności..." class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('addBoloModal')" class="px-4 py-2 rounded-xl bg-white/5 text-slate-300 text-sm">Anuluj</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-semibold">Opublikuj BOLO</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: NOWA SPRAWA -->
+    <div id="addCaseModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass rounded-2xl w-full max-w-md border border-sky-500/35 overflow-hidden">
+            <div class="p-5 border-b border-white/10 flex items-center justify-between bg-sky-950/20">
+                <h3 class="font-display text-xl font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-folder-plus text-sky-400"></i> Nowe Śledztwo (Case File)
+                </h3>
+                <button onclick="closeModal('addCaseModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form id="addCaseForm" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Kryptonim operacji</label>
+                    <input type="text" id="caseCodename" required placeholder="np. OPERACJA ŻMIJA" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Poziom tajności</label>
+                    <select id="caseClearance" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white">
+                        <option value="ŚCIŚLE TAJNE">ŚCIŚLE TAJNE</option>
+                        <option value="TAJNE">TAJNE</option>
+                        <option value="POUFNE">POUFNE</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Opis śledztwa</label>
+                    <textarea id="caseSummary" required rows="3" placeholder="Streszczenie sprawy, podejrzani, dowody..." class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('addCaseModal')" class="px-4 py-2 rounded-xl bg-white/5 text-slate-300 text-sm">Anuluj</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold">Utwórz akta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: PODGLĄD SPRAWY -->
+    <div id="viewCaseModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass rounded-2xl w-full max-w-lg border border-sky-500/35 overflow-hidden">
+            <div class="p-5 border-b border-white/10 flex items-center justify-between bg-white/5">
+                <div>
+                    <span id="viewCaseId" class="text-xs font-mono text-sky-400">FIB-2026-000</span>
+                    <h3 id="viewCaseCodename" class="font-display text-2xl font-bold text-white">Kryptonim</h3>
+                </div>
+                <button onclick="closeModal('viewCaseModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="flex flex-wrap gap-2 text-xs font-mono">
+                    <span id="viewCaseClearance" class="px-2.5 py-1 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">TAJNE</span>
+                    <span id="viewCaseStatus" class="px-2.5 py-1 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">AKTYWNE</span>
+                    <span id="viewCaseLead" class="px-2.5 py-1 rounded bg-white/5 text-slate-300">Prowadzący: ---</span>
+                </div>
+                <div class="bg-slate-950/70 p-4 rounded-xl border border-white/5">
+                    <p class="text-xs font-mono text-slate-400 uppercase mb-1">Streszczenie akt</p>
+                    <p id="viewCaseSummary" class="text-sm text-slate-200 leading-relaxed"></p>
+                </div>
+                <div class="flex justify-end">
+                    <button onclick="closeModal('viewCaseModal')" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-sm">Zamknij</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: WERYFIKACJA KODU ADMINISTRATORA -->
+    <div id="adminCodeModal" class="fixed inset-0 z-[80] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass rounded-2xl w-full max-w-md accent-border overflow-hidden">
+            <div class="p-5 border-b border-white/10 flex items-center justify-between bg-white/5">
+                <div>
+                    <h3 class="font-display text-xl font-bold text-white"><i class="fa-solid fa-user-lock accent-text mr-2"></i>Weryfikacja administratora</h3>
+                    <p class="text-xs text-slate-400 mt-1">Wprowadź specjalny kod dostępu do panelu.</p>
+                </div>
+                <button type="button" onclick="closeModal('adminCodeModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form id="adminCodeForm" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Kod administratora</label>
+                    <input id="adminAccessCode" type="password" required autocomplete="off" placeholder="••••••••••••" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400">
+                </div>
+                <p id="adminCodeError" class="hidden text-xs text-red-300 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2"></p>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('adminCodeModal')" class="px-4 py-2 rounded-xl bg-white/5 text-slate-300 text-sm">Anuluj</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl accent-bg hover:brightness-110 text-slate-950 text-sm font-bold">Zweryfikuj</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- OBOWIĄZKOWA ZMIANA HASŁA JEDNORAZOWEGO -->
+    <div id="forcePasswordChangeModal" class="fixed inset-0 z-[130] hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+        <div class="glass rounded-2xl w-full max-w-md accent-border overflow-hidden">
+            <div class="p-5 border-b border-white/10 bg-white/5">
+                <h3 class="font-display text-xl font-bold text-white"><i class="fa-solid fa-key accent-text mr-2"></i>Ustaw własne hasło</h3>
+                <p class="text-xs text-slate-400 mt-1">Hasło jednorazowe zostało zaakceptowane. Przed przejściem do terminala ustaw nowe, prywatne hasło.</p>
+            </div>
+            <form id="forcePasswordChangeForm" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Nowe hasło (minimum 10 znaków)</label>
+                    <input id="newEmployeePassword" type="password" required minlength="10" autocomplete="new-password" placeholder="Wprowadź własne hasło" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Powtórz nowe hasło</label>
+                    <input id="confirmEmployeePassword" type="password" required minlength="10" autocomplete="new-password" placeholder="Powtórz własne hasło" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400">
+                </div>
+                <p id="forcePasswordChangeError" class="hidden text-xs text-red-300 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2"></p>
+                <div class="flex justify-end">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl accent-bg hover:brightness-110 text-slate-950 text-sm font-bold shadow-lg transition"><i class="fa-solid fa-check mr-1.5"></i> Zapisz nowe hasło</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: DODAWANIE AGENTA FIB -->
+    <div id="addAgentModal" class="fixed inset-0 z-[90] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass rounded-2xl w-full max-w-lg accent-border overflow-hidden">
+            <div class="p-5 border-b border-white/10 flex items-center justify-between bg-white/5">
+                <div>
+                    <h3 class="font-display text-xl font-bold text-white"><i class="fa-solid fa-user-plus accent-text mr-2"></i>Nowy agent FIB</h3>
+                    <p class="text-xs text-slate-400 mt-1">Dodaj członka do centralnej bazy agentów. Konta tworzone w panelu administratora są synchronizowane automatycznie.</p>
+                </div>
+                <button type="button" onclick="closeModal('addAgentModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form id="addAgentForm" class="p-5 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Imię i nazwisko</label>
+                        <input id="newAgentName" type="text" required maxlength="80" placeholder="np. Alex Morgan" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Numer odznaki</label>
+                        <input id="newAgentBadge" type="text" required maxlength="20" placeholder="#125" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-mono text-slate-400 uppercase mb-1">Ranga</label>
+                        <input id="newAgentRank" type="text" required maxlength="60" placeholder="Agent Specjalny" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+                    </div>
+
+                </div>
+                <p id="addAgentError" class="hidden text-xs text-red-300 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2"></p>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('addAgentModal')" class="px-4 py-2 rounded-xl bg-white/5 text-slate-300 text-sm">Anuluj</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl accent-bg hover:brightness-110 text-slate-950 text-sm font-bold">Dodaj agenta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- PANEL LOGOWANIA -->
+    <div id="loginScreen" class="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-[#04070d]/95 backdrop-blur-md">
+        <div class="tactical-bg"><div class="tactical-grid"></div><div class="radar-container"><div class="radar-sweep"></div></div></div>
+        <div class="relative w-full max-w-md glass accent-border rounded-2xl overflow-hidden shadow-2xl">
+            <div class="p-6 sm:p-7 border-b border-white/10 text-center bg-white/5">
+                <div class="w-14 h-14 mx-auto rounded-2xl accent-bg-soft accent-border border flex items-center justify-center accent-text text-2xl mb-4">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <h2 class="font-display text-3xl font-bold text-white tracking-wide">FIB <span class="accent-text">MDT</span></h2>
+                <p class="text-[11px] font-mono text-slate-400 uppercase tracking-[0.18em] mt-1">Terminal dostępu pracowniczego</p>
+            </div>
+            <form id="loginForm" class="p-6 sm:p-7 space-y-4">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 uppercase mb-1.5">Login</label>
+                    <div class="relative"><i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"></i><input id="loginUsername" type="text" required autocomplete="username" placeholder="Wprowadź login" class="w-full bg-slate-950/80 border border-white/10 rounded-xl pl-10 pr-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"></div>
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 uppercase mb-1.5">Hasło</label>
+                    <div class="relative"><i class="fa-solid fa-key absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"></i><input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Wprowadź hasło" class="w-full bg-slate-950/80 border border-white/10 rounded-xl pl-10 pr-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"></div>
+                </div>
+                <p id="loginError" class="hidden text-xs text-red-300 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2"></p>
+                <button type="submit" class="w-full px-5 py-2.5 rounded-xl accent-bg hover:brightness-110 text-slate-950 text-sm font-bold shadow-lg transition"><i class="fa-solid fa-right-to-bracket mr-1.5"></i> Zaloguj do terminala</button>
+                <p class="text-[10px] text-slate-500 text-center leading-relaxed">Dostęp jest rejestrowany lokalnie na tym urządzeniu.</p>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-5 right-5 z-[110] hidden items-center gap-3 px-4 py-3 rounded-xl glass accent-border border text-white shadow-2xl">
+        <i class="fa-solid fa-shield-check accent-text text-lg"></i>
+        <span id="toastMsg" class="text-sm font-medium">Zaktualizowano.</span>
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        // ================= KONFIGURATOR MOTYWÓW (THEME CUSTOMIZER) =================
+        const DEFAULT_THEME = { name: 'Federal Navy', bg: '#060b14', accent: '#d4af37', grid: 'rgba(212, 175, 55, 0.06)' };
+
+        const THEME_PRESETS = [
+            DEFAULT_THEME,
+            { name: 'Stealth Obsidian', bg: '#050505', accent: '#94a3b8', grid: 'rgba(148, 163, 184, 0.06)' },
+            { name: 'Tactical Emerald', bg: '#04120c', accent: '#10b981', grid: 'rgba(16, 185, 129, 0.06)' },
+            { name: 'Cyber Slate', bg: '#080f1a', accent: '#06b6d4', grid: 'rgba(6, 182, 212, 0.06)' },
+            { name: 'Crimson Ops', bg: '#120507', accent: '#ef4444', grid: 'rgba(239, 68, 68, 0.06)' }
+        ];
+
+        function applyTheme(bg, accent, grid = null, notify = false) {
+            const root = document.documentElement;
+            root.style.setProperty('--bg-primary', bg);
+            root.style.setProperty('--accent-color', accent);
+            root.style.setProperty('--grid-color', grid || `${accent}14`);
+
+            document.getElementById('quickBgPicker').value = bg;
+            document.getElementById('customBgPicker').value = bg;
+            document.getElementById('customAccentPicker').value = accent;
+            document.getElementById('bgHexLabel').textContent = bg;
+            document.getElementById('accentHexLabel').textContent = accent;
+
+            localStorage.setItem('fib_theme', JSON.stringify({ bg, accent, grid: grid || `${accent}14` }));
+            if (notify) showToast(`Zastosowano motyw (${bg})`);
+        }
+
+        function resetTheme() {
+            localStorage.removeItem('fib_theme');
+            applyTheme(DEFAULT_THEME.bg, DEFAULT_THEME.accent, DEFAULT_THEME.grid, false);
+            showToast('Przywrócono domyślny motyw Federal Navy.');
+        }
+
+        function renderThemePresets() {
+            const html = THEME_PRESETS.map(p => `
+                <button type="button" onclick="applyTheme('${p.bg}', '${p.accent}', '${p.grid}', true)" class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white transition text-left">
+                    <span class="w-4 h-4 rounded-full shrink-0 border border-white/20" style="background: linear-gradient(135deg, ${p.bg} 50%, ${p.accent} 50%);"></span>
+                    <span class="truncate font-medium">${p.name}</span>
+                </button>
+            `).join('');
+            document.getElementById('quickThemePresets').innerHTML = html;
+            document.getElementById('settingsThemePresets').innerHTML = html;
+        }
+
+        // ================= DANE MDT =================
+        let citizens = [
+            {
+                id: 1, name: "Viktor Kovacs", ssn: "SA-884-201", status: "Poszukiwany",
+                licenses: "Brak (zawieszone)", org: "Bratva / Wschodni Kartel",
+                notes: [
+                    { author: "Agent M. Vance", date: "2026-12-24", text: "Podejrzany o przemyt broni ciężkiej z portu w Elysian Island." },
+                    { author: "Analityk K. Nowak", date: "2026-12-25", text: "Ostatnie logowanie telefonu w rejonie Paleto Bay." }
+                ]
+            },
+            {
+                id: 2, name: "Elena Morales", ssn: "SA-312-904", status: "Obserwowany",
+                licenses: "Pojazdy (Kat. B)", org: "Vagos",
+                notes: [
+                    { author: "Agent R. Sterling", date: "2026-12-20", text: "Zatrzymana do kontroli, powiązana z pralnią pieniędzy w Rancho." }
+                ]
+            },
+            {
+                id: 3, name: "Marcus Thorne", ssn: "SA-119-440", status: "Czysty",
+                licenses: "Pojazdy (B, C), Broń (CCW)", org: "Brak",
+                notes: [
+                    { author: "System", date: "2026-11-12", text: "Brak wcześniejszych wpisów kryminalnych." }
+                ]
+            },
+            {
+                id: 4, name: "Dante Reyes", ssn: "SA-772-519", status: "Poszukiwany",
+                licenses: "Brak", org: "Kartel Madrazo",
+                notes: [
+                    { author: "Agent M. Vance", date: "2026-12-26", text: "Uciekł z blokady drogowej w Sandy Shores. Uzbrojony i niebezpieczny." }
+                ]
+            }
+        ];
+
+        const DEFAULT_BOLOS = [
+            { id: 1, type: "OSOBA", title: "Viktor Kovacs", threat: "Krytyczny", location: "Paleto Bay / Autostrada 1", reason: "Przemyt broni automatycznej oraz udział w napadzie na konwój rządowy." },
+            { id: 2, type: "OSOBA", title: "Dante Reyes", threat: "Krytyczny", location: "Sandy Shores, Blaine County", reason: "Próba zabójstwa funkcjonariusza federalnego, ucieczka przed pościgiem." },
+            { id: 3, type: "POJAZD", title: "Czarna Karin Kuruma (BRA 912)", threat: "Wysoki", location: "Vespucci Canals, Los Santos", reason: "Pojazd opancerzony użyty podczas porwania informatora." },
+            { id: 4, type: "POJAZD", title: "Czerwony Vapid Speedo (SPD 004)", threat: "Średni", location: "La Mesa, strefa przemysłowa", reason: "Podejrzenie transportu nielegalnych substancji chemicznych." }
+        ];
+        let bolos = loadLocalArray('fib_bolos', DEFAULT_BOLOS);
+
+        const DEFAULT_CASES = [
+            { id: "FIB-2026-041", codename: "OPERACJA ŻELAZNA KURTYNA", lead: "Agent M. Vance", clearance: "ŚCIŚLE TAJNE", status: "AKTYWNE", summary: "Infiltracja szlaku przemytniczego broni z portu Elysian Island do północnego Blaine County." },
+            { id: "FIB-2026-039", codename: "OPERACJA ZŁOTY PYŁ", lead: "Zast. Dyr. A. Mercer", clearance: "TAJNE", status: "AKTYWNE", summary: "Śledztwo w sprawie sieci prania brudnych pieniędzy przez kluby nocne w Vinewood." },
+            { id: "FIB-2026-028", codename: "OPERACJA NOCNY CIEŃ", lead: "Agent R. Sterling", clearance: "POUFNE", status: "ZAMKNIĘTE", summary: "Rozbicie grupy hakerskiej odpowiedzialnej za ataki na bankomaty Fleeca." }
+        ];
+        let cases = loadLocalArray('fib_cases', DEFAULT_CASES);
+
+        const vehicles = [
+            { plate: "BRA 912", model: "Karin Kuruma (Armored)", color: "Czarny mat", owner: "Viktor Kovacs", status: "Skradziony / BOLO" },
+            { plate: "SPD 004", model: "Vapid Speedo Custom", color: "Czerwony", owner: "Nieznany (Firma krzak)", status: "Poszukiwany" },
+            { plate: "MRK 771", model: "Bravado Buffalo STX", color: "Srebrny", owner: "Marcus Thorne", status: "Zarejestrowany" },
+            { plate: "ELN 205", model: "Ubermacht Rebla GTS", color: "Granatowy", owner: "Elena Morales", status: "Obserwowany" },
+            { plate: "FIB 104", model: "Declasse Granger 3600LX", color: "Czarny", owner: "FIB San Andreas", status: "Służbowy" }
+        ];
+
+        const DEFAULT_AGENTS = [
+            { name: "James Caldwell", rank: "Dyrektor FIB", badge: "#101", status: "Na służbie", unit: "FOX-1" },
+            { name: "Allison Mercer", rank: "Zastępca Dyrektora", badge: "#102", status: "Na służbie", unit: "FOX-2" },
+            { name: "Marcus Vance", rank: "Agent Specjalny", badge: "#104", status: "Na służbie", unit: "VECTOR-4" },
+            { name: "Ryan Sterling", rank: "Agent Specjalny", badge: "#109", status: "Na służbie", unit: "VECTOR-7" },
+            { name: "Elena Kowalska", rank: "Analityk Wywiadu", badge: "#115", status: "Poza służbą", unit: "INTEL-2" },
+            { name: "Daniel Harper", rank: "Agent Terenowy", badge: "#121", status: "Poza służbą", unit: "CIRG-3" }
+        ];
+        let agents = loadLocalArray('fib_agents', DEFAULT_AGENTS);
+
+        let currentCitizenId = null;
+        let currentUser = null;
+        let adminAccessUnlocked = false;
+
+        // ================= DOSTĘP PRACOWNICZY I ADMINISTRACYJNY =================
+        // To jest wersja lokalna (bez serwera) — dane pozostają wyłącznie w przeglądarce.
+        const ADMIN_ACCESS_CODE = 'FIB-MDT-ADMIN-72';
+        const DEFAULT_ADMIN = {
+            employeeId: 'FIB-ADM-0001',
+            login: 'admin',
+            password: 'FIBadmin!2026',
+            role: 'admin',
+            active: true,
+            createdAt: '2026-12-26T00:00:00.000Z',
+            personal: { fullName: 'Administrator Systemu', birthDate: '', phone: '', rank: 'Administrator MDT' }
+        };
+
+        function loadLocalArray(key, fallback) {
+            try {
+                const value = JSON.parse(localStorage.getItem(key) || 'null');
+                return Array.isArray(value) ? value : JSON.parse(JSON.stringify(fallback));
+            } catch (_) {
+                return JSON.parse(JSON.stringify(fallback));
+            }
+        }
+
+        function loadUsers() {
+            const stored = loadLocalArray('fib_users', []);
+            if (stored.length) {
+                const normalizedUsers = stored.map(user => ({
+                    ...user,
+                    // Tylko główne konto systemowe może zachować rolę administratora.
+                    role: user.employeeId === DEFAULT_ADMIN.employeeId ? 'admin' : 'pracownik',
+                    mustChangePassword: user.employeeId === DEFAULT_ADMIN.employeeId ? false : (user.mustChangePassword ?? true),
+                    personal: {
+                        fullName: user.personal?.fullName || '',
+                        birthDate: user.personal?.birthDate || '',
+                        phone: user.personal?.phone || '',
+                        rank: user.personal?.rank || '',
+                        badge: user.personal?.badge || ''
+                    }
+                }));
+                localStorage.setItem('fib_users', JSON.stringify(normalizedUsers));
+                return normalizedUsers;
+            }
+            localStorage.setItem('fib_users', JSON.stringify([DEFAULT_ADMIN]));
+            return [DEFAULT_ADMIN];
+        }
+
+        let users = loadUsers();
+
+        function persistBolos() {
+            localStorage.setItem('fib_bolos', JSON.stringify(bolos));
+        }
+
+        function persistCases() {
+            localStorage.setItem('fib_cases', JSON.stringify(cases));
+        }
+
+        function persistUsers() {
+            localStorage.setItem('fib_users', JSON.stringify(users));
+        }
+
+        function persistAgents() {
+            localStorage.setItem('fib_agents', JSON.stringify(agents));
+        }
+
+        function escapeHTML(value) {
+            return String(value ?? '').replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;' }[char]));
+        }
+
+        function isTemporaryBolo(bolo) {
+            return Boolean(bolo.expiresAt);
+        }
+
+        function purgeExpiredBolos() {
+            const now = Date.now();
+            const previousLength = bolos.length;
+            bolos = bolos.filter(bolo => !bolo.expiresAt || new Date(bolo.expiresAt).getTime() > now);
+            if (bolos.length !== previousLength) persistBolos();
+            return previousLength - bolos.length;
+        }
+
+        function formatRemainingTime(expiresAt) {
+            const remainingMs = Math.max(0, new Date(expiresAt).getTime() - Date.now());
+            const hours = Math.floor(remainingMs / 3600000);
+            const minutes = Math.ceil((remainingMs % 3600000) / 60000);
+            return `${hours} h ${minutes} min`;
+        }
+
+        function updateTerminalOperator() {
+            const name = currentUser?.personal?.fullName || 'Oczekiwanie na logowanie';
+            const id = currentUser?.employeeId || '---';
+            const clearance = !currentUser ? 'KONTROLA DOSTĘPU' : isSystemAdministrator() ? 'ADMINISTRATOR' : 'PRACOWNIK';
+            document.getElementById('terminalOperatorName').textContent = name;
+            document.getElementById('terminalOperatorId').textContent = `ID: ${id}`;
+            document.getElementById('accessLevel').textContent = clearance;
+        }
+
+        function isSystemAdministrator(user = currentUser) {
+            return Boolean(user && user.employeeId === DEFAULT_ADMIN.employeeId && user.role === 'admin');
+        }
+
+        function canManageCases() {
+            return isSystemAdministrator() && adminAccessUnlocked;
+        }
+
+        // Zegar na żywo
+        function updateClock() {
+            document.getElementById('liveClock').textContent = new Date().toLocaleTimeString('pl-PL');
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Toast
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            t.classList.remove('hidden');
+            t.classList.add('flex');
+            setTimeout(() => { t.classList.add('hidden'); t.classList.remove('flex'); }, 3200);
+        }
+
+        function setInlineError(id, message) {
+            const element = document.getElementById(id);
+            element.textContent = message;
+            element.classList.toggle('hidden', !message);
+        }
+
+        function finishLogin(user) {
+            currentUser = user;
+            adminAccessUnlocked = false;
+            sessionStorage.setItem('fib_active_user', user.employeeId);
+            document.getElementById('loginScreen').classList.add('hidden');
+            closeModal('forcePasswordChangeModal');
+            updateTerminalOperator();
+            renderCases();
+            renderEmployees();
+            renderAgents();
+            showToast(`Zalogowano: ${user.personal.fullName}`);
+        }
+
+        function loginUser(login, password) {
+            const user = users.find(candidate =>
+                candidate.active !== false &&
+                candidate.login.toLowerCase() === login.trim().toLowerCase() &&
+                candidate.password === password
+            );
+            if (!user) return false;
+            adminAccessUnlocked = false;
+            document.getElementById('loginPassword').value = '';
+
+            if (user.mustChangePassword) {
+                currentUser = user;
+                sessionStorage.removeItem('fib_active_user');
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('forcePasswordChangeForm').reset();
+                setInlineError('forcePasswordChangeError', '');
+                openModal('forcePasswordChangeModal');
+                setTimeout(() => document.getElementById('newEmployeePassword').focus(), 0);
+                return true;
+            }
+
+            finishLogin(user);
+            return true;
+        }
+
+        function restoreSession() {
+            const employeeId = sessionStorage.getItem('fib_active_user');
+            const user = users.find(candidate => candidate.employeeId === employeeId && candidate.active !== false);
+            if (!user || user.mustChangePassword) {
+                sessionStorage.removeItem('fib_active_user');
+                return;
+            }
+            currentUser = user;
+            document.getElementById('loginScreen').classList.add('hidden');
+            updateTerminalOperator();
+            renderCases();
+            renderEmployees();
+            renderAgents();
+        }
+
+        function logout() {
+            currentUser = null;
+            adminAccessUnlocked = false;
+            sessionStorage.removeItem('fib_active_user');
+            document.getElementById('loginForm').reset();
+            setInlineError('loginError', '');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            closeModal('adminCodeModal');
+            closeModal('addAgentModal');
+            closeModal('forcePasswordChangeModal');
+            switchTab('centrala');
+            updateTerminalOperator();
+            renderCases();
+            renderEmployees();
+            renderAgents();
+        }
+
+        function requestAdminAccess() {
+            if (!currentUser) {
+                showToast('Zaloguj się, aby użyć panelu administratora.');
+                return;
+            }
+            if (!isSystemAdministrator()) {
+                showToast('Panel administratora jest dostępny wyłącznie dla administratora.');
+                return;
+            }
+            if (adminAccessUnlocked) {
+                switchTab('admin');
+                return;
+            }
+            document.getElementById('adminCodeForm').reset();
+            setInlineError('adminCodeError', '');
+            openModal('adminCodeModal');
+            setTimeout(() => document.getElementById('adminAccessCode').focus(), 0);
+        }
+
+        function generateEmployeeId() {
+            let employeeId;
+            do {
+                employeeId = `FIB-PRC-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+            } while (users.some(user => user.employeeId === employeeId));
+            return employeeId;
+        }
+
+        function generateTemporaryPassword() {
+            const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
+            const values = new Uint32Array(18);
+            if (window.crypto && window.crypto.getRandomValues) {
+                window.crypto.getRandomValues(values);
+            } else {
+                for (let i = 0; i < values.length; i++) values[i] = Math.floor(Math.random() * 0xffffffff);
+            }
+            return `FIB-${Array.from(values, value => alphabet[value % alphabet.length]).join('')}`;
+        }
+
+        function generateAgentBadge() {
+            const usedNumbers = agents
+                .map(agent => String(agent.badge || '').match(/#?(\d+)$/))
+                .filter(Boolean)
+                .map(match => Number(match[1]));
+            const nextNumber = Math.max(100, ...usedNumbers) + 1;
+            return `#${nextNumber}`;
+        }
+
+        function generateEmployeeCredentials() {
+            const fullName = document.getElementById('employeeFullName').value.trim();
+            if (!fullName) {
+                showToast('Najpierw podaj imię i nazwisko pracownika.');
+                document.getElementById('employeeFullName').focus();
+                return;
+            }
+            const words = fullName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[a-z0-9]+/g) || ['pracownik'];
+            const baseLogin = words.length > 1 ? `${words[0][0]}.${words[words.length - 1]}` : words[0];
+            let login = baseLogin;
+            let suffix = 2;
+            while (users.some(user => user.login.toLowerCase() === login)) login = `${baseLogin}${suffix++}`;
+            document.getElementById('employeeId').value = generateEmployeeId();
+            document.getElementById('employeeLogin').value = login;
+            document.getElementById('employeePassword').value = generateTemporaryPassword();
+            document.getElementById('employeeBadge').value = generateAgentBadge();
+            document.getElementById('employeeCredentialsSummary').classList.add('hidden');
+        }
+
+        function renderEmployees() {
+            const list = document.getElementById('employeesList');
+            const staff = users.filter(user => user.employeeId !== DEFAULT_ADMIN.employeeId);
+            const canDelete = canManageCases();
+            list.innerHTML = staff.map(user => {
+                const personal = user.personal || {};
+                return `
+                    <div class="rounded-xl bg-slate-950/55 border border-white/10 p-3.5 space-y-2">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="font-semibold text-sm text-white truncate">${escapeHTML(personal.fullName || 'Pracownik')}</p>
+                                <p class="text-[10px] font-mono accent-text mt-0.5">${escapeHTML(user.employeeId)}</p>
+                            </div>
+                            <span class="shrink-0 text-[10px] font-mono px-2 py-1 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">AKTYWNE</span>
+                        </div>
+                        <div class="text-xs text-slate-400 space-y-1">
+                            <p><i class="fa-solid fa-user text-slate-500 mr-1.5"></i>Login: <span class="text-slate-200 font-mono">${escapeHTML(user.login)}</span></p>
+                            <p><i class="fa-solid fa-briefcase text-slate-500 mr-1.5"></i>${escapeHTML(personal.rank || 'Stanowisko nieokreślone')}</p>
+                            <p class="text-slate-500"><i class="fa-solid fa-lock mr-1.5"></i>Panel administratora: zablokowany</p>
+                        </div>
+                        ${canDelete ? `<div class="flex justify-end pt-1"><button type="button" data-delete-employee="${escapeHTML(user.employeeId)}" class="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/25 text-xs font-semibold transition"><i class="fa-solid fa-trash-can mr-1.5"></i>Usuń konto</button></div>` : ''}
+                    </div>`;
+            }).join('') || '<div class="text-center text-sm text-slate-500 py-10"><i class="fa-solid fa-users-slash text-xl block mb-2"></i>Nie utworzono jeszcze kont pracowników.</div>';
+        }
+
+        function deleteEmployeeAccount(employeeId) {
+            if (!canManageCases()) {
+                showToast('Usuwanie kont wymaga zweryfikowanego dostępu administratora.');
+                return;
+            }
+            if (employeeId === DEFAULT_ADMIN.employeeId) {
+                showToast('Nie można usunąć głównego konta administratora.');
+                return;
+            }
+            const employee = users.find(user => user.employeeId === employeeId);
+            if (!employee) return;
+            const name = employee.personal?.fullName || employee.login;
+            if (!confirm(`Czy na pewno usunąć konto pracownika ${name} (${employeeId})? Tej operacji nie można cofnąć.`)) return;
+            users = users.filter(user => user.employeeId !== employeeId);
+            agents = agents.filter(agent => agent.employeeId !== employeeId);
+            persistUsers();
+            persistAgents();
+            renderEmployees();
+            renderAgents();
+            renderCentrala();
+            showToast(`Usunięto konto pracownika i powiązany wpis agenta: ${name}`);
+        }
+
+        // Nawigacja
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+            document.getElementById(`tab-${tab}`).classList.add('active');
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+            if (window.innerWidth < 1024) toggleSidebar(false);
+        }
+
+        function toggleSidebar(open) {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full', !open);
+            document.getElementById('sidebarOverlay').classList.toggle('hidden', !open);
+        }
+
+        function openModal(id) {
+            const m = document.getElementById(id);
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+        function closeModal(id) {
+            const m = document.getElementById(id);
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        // Synchronizacja liczników BOLO na stronie głównej i w zakładce Listy Gończe
+        function updateBoloCounters() {
+            const activeBoloCount = bolos.length;
+            const dashboardCounter = document.getElementById('statWantedCount');
+            const boloBadge = document.getElementById('badgeBolo');
+            if (dashboardCounter) dashboardCounter.textContent = activeBoloCount;
+            if (boloBadge) boloBadge.textContent = activeBoloCount;
+        }
+
+        // Renderowanie Centrali
+        function renderCentrala() {
+            purgeExpiredBolos();
+            updateBoloCounters();
+            document.getElementById('centralaAlertsList').innerHTML = bolos.slice(0, 4).map(b => {
+                const badgeColor = b.threat === 'Krytyczny' ? 'bg-red-500/20 text-red-400 border-red-500/30' : b.threat === 'Wysoki' ? 'bg-amber-500/20 text-amber-400 border-amber-500/30' : 'bg-sky-500/20 text-sky-300 border-sky-500/30';
+                const temporaryInfo = isTemporaryBolo(b)
+                    ? `<p class="text-[10px] font-mono text-amber-300 mt-1"><i class="fa-solid fa-hourglass-half mr-1"></i>TYMCZASOWY • pozostało ${formatRemainingTime(b.expiresAt)}</p>`
+                    : '';
+                return `
+                    <div class="p-3 rounded-xl hover:bg-white/5 transition flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-red-500/15 text-red-400 flex items-center justify-center shrink-0 mt-0.5">
+                            <i class="fa-solid ${b.type === 'OSOBA' ? 'fa-user-xmark' : 'fa-car-burst'} text-sm"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-semibold text-white text-sm">${escapeHTML(b.title)}</span>
+                                <span class="text-[10px] font-mono px-2 py-0.5 rounded border ${badgeColor}">${escapeHTML(b.threat.toUpperCase())}</span>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-0.5">${escapeHTML(b.reason)}</p>
+                            <p class="text-[11px] font-mono text-sky-400/90 mt-1"><i class="fa-solid fa-location-dot mr-1"></i>${escapeHTML(b.location)}</p>
+                            ${temporaryInfo}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const activeAgents = agents.filter(a => a.status === 'Na służbie');
+            // Licznik na stronie głównej pokazuje wszystkich agentów z centralnej bazy FIB.
+            document.getElementById('statActiveAgents').textContent = agents.length;
+            document.getElementById('statOpenCases').textContent = cases.filter(c => c.status === 'AKTYWNE').length;
+
+            document.getElementById('centralaUnitsList').innerHTML = activeAgents.map(a => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/5">
+                    <div>
+                        <p class="text-sm font-semibold text-white">${a.name}</p>
+                        <p class="text-[11px] text-slate-400">${a.rank} &bull; ${a.badge}</p>
+                    </div>
+                    <span class="text-[10px] font-mono px-2 py-1 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">${a.unit}</span>
+                </div>
+            `).join('');
+        }
+
+        // Renderowanie Bazy Obywateli
+        function renderCitizens() {
+            const q = document.getElementById('citizenSearch').value.toLowerCase();
+            const filtered = citizens.filter(c =>
+                c.name.toLowerCase().includes(q) || c.ssn.toLowerCase().includes(q) || c.org.toLowerCase().includes(q)
+            );
+            document.getElementById('citizensTableBody').innerHTML = filtered.map(c => {
+                const badge = c.status === 'Poszukiwany'
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-500/20 text-red-400 border border-red-500/30">POSZUKIWANY</span>`
+                    : c.status === 'Obserwowany'
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/30">OBSERWOWANY</span>`
+                    : `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">CZYSTY</span>`;
+                return `
+                    <tr onclick="openCitizenModal(${c.id})" class="hover:bg-white/5 cursor-pointer transition">
+                        <td class="px-5 py-3.5 font-semibold text-white whitespace-nowrap">${c.name}</td>
+                        <td class="px-5 py-3.5 font-mono text-xs accent-text whitespace-nowrap">${c.ssn}</td>
+                        <td class="px-5 py-3.5 whitespace-nowrap">${badge}</td>
+                        <td class="px-5 py-3.5 text-slate-300 text-xs">${c.licenses}</td>
+                        <td class="px-5 py-3.5 text-slate-400 text-xs">${c.org}</td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button class="px-3 py-1.5 rounded-lg accent-bg-soft accent-text accent-border border text-xs font-medium">Otwórz akta</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('') || `<tr><td colspan="6" class="px-5 py-8 text-center text-slate-500">Brak wyników w kartotece.</td></tr>`;
+        }
+
+        function openCitizenModal(id) {
+            currentCitizenId = id;
+            const c = citizens.find(x => x.id === id);
+            if (!c) return;
+            document.getElementById('modalCitizenName').textContent = c.name;
+            document.getElementById('modalCitizenSSN').textContent = `SSN: ${c.ssn}`;
+            document.getElementById('modalCitizenOrg').textContent = c.org;
+            document.getElementById('modalCitizenLicenses').textContent = c.licenses;
+            document.getElementById('modalCitizenStatusSelect').value = c.status;
+            renderCitizenNotes(c);
+            openModal('citizenModal');
+        }
+
+        function renderCitizenNotes(c) {
+            document.getElementById('modalCitizenNotes').innerHTML = c.notes.map(n => `
+                <div class="bg-slate-950/70 p-3 rounded-xl border border-white/5 text-xs">
+                    <div class="flex justify-between text-slate-400 font-mono mb-1">
+                        <span class="text-sky-400">${n.author}</span>
+                        <span>${n.date}</span>
+                    </div>
+                    <p class="text-slate-200">${n.text}</p>
+                </div>
+            `).join('');
+        }
+
+        function saveCitizenStatus() {
+            const c = citizens.find(x => x.id === currentCitizenId);
+            if (!c) return;
+            c.status = document.getElementById('modalCitizenStatusSelect').value;
+            renderCitizens();
+            renderCentrala();
+            showToast(`Zmieniono status dla ${c.name} na: ${c.status}`);
+        }
+
+        // Renderowanie BOLO
+        function renderBolo() {
+            purgeExpiredBolos();
+            const q = document.getElementById('boloSearch').value.toLowerCase();
+            const filtered = bolos.filter(b =>
+                b.title.toLowerCase().includes(q) ||
+                b.location.toLowerCase().includes(q) ||
+                b.reason.toLowerCase().includes(q) ||
+                b.type.toLowerCase().includes(q)
+            );
+            document.getElementById('boloGrid').innerHTML = filtered.map(b => {
+                const borderCol = b.threat === 'Krytyczny' ? 'border-red-500/40' : b.threat === 'Wysoki' ? 'border-amber-500/40' : 'border-sky-500/30';
+                const badgeCol = b.threat === 'Krytyczny' ? 'bg-red-500/20 text-red-400' : b.threat === 'Wysoki' ? 'bg-amber-500/20 text-amber-400' : 'bg-sky-500/20 text-sky-300';
+                const temporaryBadge = isTemporaryBolo(b)
+                    ? `<span class="text-[10px] font-mono px-2 py-1 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30"><i class="fa-solid fa-hourglass-half mr-1"></i>TYMCZASOWY • ${formatRemainingTime(b.expiresAt)}</span>`
+                    : `<span class="text-[10px] font-mono px-2 py-1 rounded bg-white/5 text-slate-400 border border-white/10">STAŁY</span>`;
+                return `
+                    <div class="glass rounded-2xl p-5 border ${borderCol} space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-red-400 text-lg">
+                                    <i class="fa-solid ${b.type === 'OSOBA' ? 'fa-user-secret' : 'fa-car-side'}"></i>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] font-mono text-slate-400">${escapeHTML(b.type)}</span>
+                                    <h3 class="font-display text-xl font-bold text-white leading-tight">${escapeHTML(b.title)}</h3>
+                                </div>
+                            </div>
+                            <span class="text-[11px] font-mono font-bold px-2.5 py-1 rounded ${badgeCol}">${escapeHTML(b.threat.toUpperCase())}</span>
+                        </div>
+                        <p class="text-sm text-slate-300">${escapeHTML(b.reason)}</p>
+                        <div class="pt-2 border-t border-white/10 text-xs font-mono text-sky-400">
+                            <i class="fa-solid fa-location-dot mr-1"></i> Ostatnia lokalizacja: ${escapeHTML(b.location)}
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            ${temporaryBadge}
+                            <button type="button" onclick="removeBolo(${Number(b.id)})" class="px-2.5 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-red-300 text-xs font-medium transition"><i class="fa-solid fa-trash-can mr-1"></i> Usuń</button>
+                        </div>
+                    </div>
+                `;
+            }).join('') || `<div class="col-span-full glass rounded-2xl p-8 text-center text-slate-500">Brak pasujących listów gończych BOLO.</div>`;
+            updateBoloCounters();
+        }
+
+        function removeBolo(id) {
+            const bolo = bolos.find(item => item.id === id);
+            if (!bolo) return;
+            if (!window.confirm(`Usunąć list gończy „${bolo.title}”?`)) return;
+            bolos = bolos.filter(item => item.id !== id);
+            persistBolos();
+            renderBolo();
+            renderCentrala();
+            showToast('List gończy BOLO został usunięty.');
+        }
+
+        // Renderowanie Spraw
+        function renderCases() {
+            document.getElementById('casesTableBody').innerHTML = cases.map(c => {
+                const statusBadge = c.status === 'AKTYWNE'
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30">AKTYWNE</span>`
+                    : `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-500/20 text-slate-400 border border-slate-500/30">ZAMKNIĘTE</span>`;
+                const deleteAction = canManageCases()
+                    ? `<button type="button" onclick="deleteCase('${c.id}')" class="px-3 py-1.5 rounded-lg bg-red-500/10 text-red-300 border border-red-500/25 text-xs hover:bg-red-500/20">Usuń</button>`
+                    : '';
+                return `
+                    <tr class="hover:bg-white/5 transition">
+                        <td class="px-5 py-3.5 font-mono text-xs accent-text whitespace-nowrap">${c.id}</td>
+                        <td class="px-5 py-3.5 font-semibold text-white whitespace-nowrap">${c.codename}</td>
+                        <td class="px-5 py-3.5 text-slate-300 whitespace-nowrap">${c.lead}</td>
+                        <td class="px-5 py-3.5 font-mono text-xs text-red-400 whitespace-nowrap">${c.clearance}</td>
+                        <td class="px-5 py-3.5 whitespace-nowrap">${statusBadge}</td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-2">
+                                <button onclick="openCaseView('${c.id}')" class="px-3 py-1.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 text-xs hover:bg-sky-500/25">Podgląd</button>
+                                ${deleteAction}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            document.getElementById('badgeCases').textContent = cases.length;
+        }
+
+        function openCaseView(id) {
+            const c = cases.find(x => x.id === id);
+            if (!c) return;
+            document.getElementById('viewCaseId').textContent = c.id;
+            document.getElementById('viewCaseCodename').textContent = c.codename;
+            document.getElementById('viewCaseClearance').textContent = c.clearance;
+            document.getElementById('viewCaseStatus').textContent = c.status;
+            document.getElementById('viewCaseLead').textContent = `Prowadzący: ${c.lead}`;
+            document.getElementById('viewCaseSummary').textContent = c.summary;
+            openModal('viewCaseModal');
+        }
+
+        function deleteCase(id) {
+            if (!canManageCases()) {
+                showToast('Usuwanie akt wymaga uprawnień administratora systemu.');
+                return;
+            }
+            const caseFile = cases.find(item => item.id === id);
+            if (!caseFile) return;
+            if (!window.confirm(`Trwale usunąć akta sprawy „${caseFile.codename}”?`)) return;
+            cases = cases.filter(item => item.id !== id);
+            persistCases();
+            if (document.getElementById('viewCaseId').textContent === id) closeModal('viewCaseModal');
+            renderCases();
+            renderCentrala();
+            showToast('Akta sprawy zostały usunięte.');
+        }
+
+        // Renderowanie Pojazdów
+        function renderVehicles() {
+            const q = document.getElementById('vehicleSearch').value.toLowerCase();
+            const filtered = vehicles.filter(v =>
+                v.plate.toLowerCase().includes(q) || v.model.toLowerCase().includes(q) || v.owner.toLowerCase().includes(q)
+            );
+            document.getElementById('vehiclesTableBody').innerHTML = filtered.map(v => {
+                const statusClass = v.status.includes('Skradziony') || v.status.includes('Poszukiwany')
+                    ? 'bg-red-500/20 text-red-400 border-red-500/30'
+                    : v.status === 'Obserwowany'
+                    ? 'bg-amber-500/20 text-amber-400 border-amber-500/30'
+                    : v.status === 'Służbowy'
+                    ? 'bg-sky-500/20 text-sky-300 border-sky-500/30'
+                    : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30';
+                return `
+                    <tr class="hover:bg-white/5 transition">
+                        <td class="px-5 py-3.5 font-mono text-xs font-bold accent-text whitespace-nowrap">${v.plate}</td>
+                        <td class="px-5 py-3.5 font-semibold text-white whitespace-nowrap">${v.model}</td>
+                        <td class="px-5 py-3.5 text-slate-300 text-xs">${v.color}</td>
+                        <td class="px-5 py-3.5 text-slate-200 text-sm">${v.owner}</td>
+                        <td class="px-5 py-3.5 whitespace-nowrap">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${statusClass}">${v.status}</span>
+                        </td>
+                    </tr>
+                `;
+            }).join('') || `<tr><td colspan="5" class="px-5 py-8 text-center text-slate-500">Brak pojazdów spełniających kryteria.</td></tr>`;
+        }
+
+        // Renderowanie Agentów FIB
+        function renderAgents() {
+            const canManage = canManageCases();
+            document.getElementById('addAgentButton').classList.toggle('hidden', !canManage);
+            document.getElementById('agentActionsHeader').classList.toggle('hidden', !canManage);
+            document.getElementById('agentsTableBody').innerHTML = agents.map(a => {
+                return `
+                    <tr class="hover:bg-white/5 transition">
+                        <td class="px-5 py-3.5 font-mono text-xs accent-text font-semibold whitespace-nowrap">${escapeHTML(a.badge)}</td>
+                        <td class="px-5 py-3.5 font-semibold text-white whitespace-nowrap">${escapeHTML(a.name)}</td>
+                        <td class="px-5 py-3.5 text-slate-300 whitespace-nowrap">${escapeHTML(a.rank)}</td>
+                        ${canManage ? `<td class="px-5 py-3.5 whitespace-nowrap"><button type="button" data-delete-agent="${escapeHTML(a.badge)}" title="Usuń agenta" class="px-2.5 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/25 text-xs transition"><i class="fa-solid fa-trash-can"></i></button></td>` : ''}
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openAddAgentModal() {
+            if (!canManageCases()) {
+                showToast('Dodawanie agentów wymaga zweryfikowanego dostępu administratora.');
+                return;
+            }
+            document.getElementById('addAgentForm').reset();
+            setInlineError('addAgentError', '');
+            openModal('addAgentModal');
+        }
+
+        function deleteAgent(badge) {
+            if (!canManageCases()) {
+                showToast('Usuwanie agentów wymaga zweryfikowanego dostępu administratora.');
+                return;
+            }
+            const agent = agents.find(item => item.badge === badge);
+            if (!agent) return;
+            if (agent.employeeId) {
+                showToast('Ten agent jest powiązany z kontem pracownika. Usuń konto w panelu administratora, aby usunąć oba wpisy.');
+                return;
+            }
+            if (!confirm(`Czy na pewno usunąć agenta ${agent.name} (odznaka ${agent.badge}) z bazy FIB?`)) return;
+            agents = agents.filter(item => item.badge !== badge);
+            persistAgents();
+            renderAgents();
+            renderCentrala();
+            showToast(`Usunięto agenta: ${agent.name}`);
+        }
+
+        // Event Listeners
+        document.getElementById('mobileMenuBtn').addEventListener('click', () => toggleSidebar(true));
+        document.getElementById('sidebarOverlay').addEventListener('click', () => toggleSidebar(false));
+        document.getElementById('citizenSearch').addEventListener('input', renderCitizens);
+        document.getElementById('boloSearch').addEventListener('input', renderBolo);
+        document.getElementById('vehicleSearch').addEventListener('input', renderVehicles);
+        document.getElementById('boloTemporary').addEventListener('change', (e) => {
+            document.getElementById('boloTemporaryDurationWrap').classList.toggle('hidden', !e.target.checked);
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const login = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            if (loginUser(login, password)) return;
+            setInlineError('loginError', 'Nieprawidłowy login lub hasło. Spróbuj ponownie.');
+        });
+
+        document.getElementById('forcePasswordChangeForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!currentUser || !currentUser.mustChangePassword) {
+                closeModal('forcePasswordChangeModal');
+                document.getElementById('loginScreen').classList.remove('hidden');
+                return;
+            }
+            const newPassword = document.getElementById('newEmployeePassword').value;
+            const confirmPassword = document.getElementById('confirmEmployeePassword').value;
+            if (newPassword.length < 10) {
+                setInlineError('forcePasswordChangeError', 'Nowe hasło musi mieć co najmniej 10 znaków.');
+                return;
+            }
+            if (newPassword === currentUser.password) {
+                setInlineError('forcePasswordChangeError', 'Nowe hasło musi różnić się od hasła jednorazowego.');
+                return;
+            }
+            if (newPassword !== confirmPassword) {
+                setInlineError('forcePasswordChangeError', 'Wprowadzone hasła nie są identyczne.');
+                return;
+            }
+            currentUser.password = newPassword;
+            currentUser.mustChangePassword = false;
+            currentUser.passwordChangedAt = new Date().toISOString();
+            persistUsers();
+            const user = currentUser;
+            finishLogin(user);
+            document.getElementById('forcePasswordChangeForm').reset();
+            showToast('Hasło jednorazowe zostało zastąpione nowym hasłem.');
+        });
+
+        document.getElementById('adminCodeForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!isSystemAdministrator()) {
+                closeModal('adminCodeModal');
+                showToast('Brak uprawnień administratora.');
+                return;
+            }
+            if (document.getElementById('adminAccessCode').value !== ADMIN_ACCESS_CODE) {
+                setInlineError('adminCodeError', 'Kod administratora jest nieprawidłowy.');
+                return;
+            }
+            adminAccessUnlocked = true;
+            closeModal('adminCodeModal');
+            switchTab('admin');
+            renderEmployees();
+            renderAgents();
+            renderCases();
+            showToast('Dostęp administratora został zweryfikowany.');
+        });
+
+        document.getElementById('createEmployeeForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!canManageCases()) {
+                showToast('Najpierw zweryfikuj dostęp administratora.');
+                return;
+            }
+            const employeeId = document.getElementById('employeeId').value.trim();
+            const login = document.getElementById('employeeLogin').value.trim();
+            const password = document.getElementById('employeePassword').value;
+            const badge = document.getElementById('employeeBadge').value.trim();
+            if (!employeeId || !login || !password || !badge) {
+                showToast('Wygeneruj dane dostępowe oraz numer odznaki.');
+                return;
+            }
+            if (users.some(user => user.employeeId === employeeId || user.login.toLowerCase() === login.toLowerCase())) {
+                showToast('Te dane dostępowe są już używane. Wygeneruj nowe.');
+                return;
+            }
+            if (agents.some(agent => String(agent.badge).toLowerCase() === badge.toLowerCase())) {
+                showToast('Numer odznaki jest już przypisany do innego agenta. Wygeneruj nowy lub wpisz inny.');
+                document.getElementById('employeeBadge').focus();
+                return;
+            }
+            const personal = {
+                fullName: document.getElementById('employeeFullName').value.trim(),
+                birthDate: document.getElementById('employeeBirthDate').value,
+                phone: document.getElementById('employeePhone').value.trim(),
+                rank: document.getElementById('employeeRank').value.trim(),
+                badge
+            };
+            const user = { employeeId, login, password, role: 'pracownik', active: true, mustChangePassword: true, createdAt: new Date().toISOString(), personal };
+            const linkedAgent = {
+                employeeId,
+                name: personal.fullName,
+                badge,
+                rank: personal.rank,
+                unit: 'Nieprzydzielona',
+                status: 'Poza służbą'
+            };
+            users.push(user);
+            agents.push(linkedAgent);
+            persistUsers();
+            persistAgents();
+            e.target.reset();
+            const summary = document.getElementById('employeeCredentialsSummary');
+            summary.innerHTML = `<span class="font-semibold">Konto utworzone i zsynchronizowane z bazą agentów.</span> Login: <span class="font-mono">${escapeHTML(login)}</span> &bull; Hasło: <span class="font-mono">${escapeHTML(password)}</span> &bull; ID: <span class="font-mono">${escapeHTML(employeeId)}</span> &bull; Odznaka: <span class="font-mono">${escapeHTML(badge)}</span>`;
+            summary.classList.remove('hidden');
+            renderEmployees();
+            renderAgents();
+            renderCentrala();
+            showToast(`Utworzono konto i wpis agenta dla: ${personal.fullName}`);
+        });
+
+        document.getElementById('employeesList').addEventListener('click', (e) => {
+            const button = e.target.closest('[data-delete-employee]');
+            if (button) deleteEmployeeAccount(button.dataset.deleteEmployee);
+        });
+
+        document.getElementById('agentsTableBody').addEventListener('click', (e) => {
+            const button = e.target.closest('[data-delete-agent]');
+            if (button) deleteAgent(button.dataset.deleteAgent);
+        });
+
+        document.getElementById('addAgentForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!canManageCases()) {
+                showToast('Najpierw zweryfikuj dostęp administratora.');
+                closeModal('addAgentModal');
+                return;
+            }
+            const agent = {
+                name: document.getElementById('newAgentName').value.trim(),
+                badge: document.getElementById('newAgentBadge').value.trim(),
+                rank: document.getElementById('newAgentRank').value.trim(),
+                unit: 'Nieprzydzielona',
+                status: 'Poza służbą'
+            };
+            if (!agent.name || !agent.badge || !agent.rank) {
+                setInlineError('addAgentError', 'Uzupełnij wszystkie wymagane pola.');
+                return;
+            }
+            if (agents.some(item => item.badge.toLowerCase() === agent.badge.toLowerCase())) {
+                setInlineError('addAgentError', 'Agent z takim numerem odznaki już znajduje się w bazie.');
+                return;
+            }
+            agents.push(agent);
+            persistAgents();
+            renderAgents();
+            renderCentrala();
+            closeModal('addAgentModal');
+            showToast(`Dodano agenta: ${agent.name}`);
+        });
+
+        document.getElementById('themeDropdownBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.getElementById('themeDropdownMenu').classList.toggle('hidden');
+        });
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('themeDropdownMenu');
+            if (!menu.contains(e.target) && e.target.id !== 'themeDropdownBtn') menu.classList.add('hidden');
+        });
+
+        document.getElementById('quickBgPicker').addEventListener('input', (e) => {
+            const curAccent = getComputedStyle(document.documentElement).getPropertyValue('--accent-color').trim();
+            applyTheme(e.target.value, curAccent);
+        });
+        document.getElementById('customBgPicker').addEventListener('input', (e) => {
+            const curAccent = getComputedStyle(document.documentElement).getPropertyValue('--accent-color').trim();
+            applyTheme(e.target.value, curAccent);
+        });
+        document.getElementById('customAccentPicker').addEventListener('input', (e) => {
+            const curBg = getComputedStyle(document.documentElement).getPropertyValue('--bg-primary').trim();
+            applyTheme(curBg, e.target.value);
+        });
+
+        document.getElementById('addNoteForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const c = citizens.find(x => x.id === currentCitizenId);
+            const text = document.getElementById('newNoteInput').value.trim();
+            if (!c || !text) return;
+            c.notes.unshift({ author: "Agent M. Vance", date: new Date().toISOString().slice(0, 10), text });
+            document.getElementById('newNoteInput').value = '';
+            renderCitizenNotes(c);
+            showToast(`Dodano notatkę operacyjną do akt: ${c.name}`);
+        });
+
+        document.getElementById('addBoloForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const temporary = document.getElementById('boloTemporary').checked;
+            const hours = Number(document.getElementById('boloTemporaryHours').value);
+            if (temporary && (!Number.isFinite(hours) || hours < 1 || hours > 72)) {
+                showToast('List tymczasowy może obowiązywać od 1 do 72 godzin.');
+                return;
+            }
+            bolos.unshift({
+                id: Date.now(),
+                type: document.getElementById('boloType').value,
+                title: document.getElementById('boloTitle').value.trim(),
+                threat: document.getElementById('boloThreat').value,
+                location: document.getElementById('boloLocation').value.trim(),
+                reason: document.getElementById('boloReason').value.trim(),
+                expiresAt: temporary ? new Date(Date.now() + hours * 60 * 60 * 1000).toISOString() : null
+            });
+            persistBolos();
+            e.target.reset();
+            document.getElementById('boloTemporaryDurationWrap').classList.add('hidden');
+            closeModal('addBoloModal');
+            renderBolo();
+            renderCentrala();
+            showToast(temporary ? `Opublikowano tymczasowy list BOLO (${hours} h).` : 'Opublikowano nowy list gończy BOLO!');
+        });
+
+        document.getElementById('addCaseForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const num = String(42 + cases.length).padStart(3, '0');
+            cases.unshift({
+                id: `FIB-2026-${num}`,
+                codename: document.getElementById('caseCodename').value.toUpperCase(),
+                lead: "Agent M. Vance",
+                clearance: document.getElementById('caseClearance').value,
+                status: "AKTYWNE",
+                summary: document.getElementById('caseSummary').value
+            });
+            persistCases();
+            e.target.reset();
+            closeModal('addCaseModal');
+            renderCases();
+            renderCentrala();
+            showToast('Utworzono nowe akta sprawy!');
+        });
+
+        // Inicjalizacja
+        window.addEventListener('DOMContentLoaded', () => {
+            renderThemePresets();
+            const savedTheme = JSON.parse(localStorage.getItem('fib_theme') || 'null');
+            if (savedTheme) applyTheme(savedTheme.bg, savedTheme.accent, savedTheme.grid);
+            else applyTheme(DEFAULT_THEME.bg, DEFAULT_THEME.accent, DEFAULT_THEME.grid);
+
+            renderCentrala();
+            renderCitizens();
+            renderBolo();
+            renderCases();
+            renderVehicles();
+            renderAgents();
+            renderEmployees();
+            restoreSession();
+            updateTerminalOperator();
+
+            setInterval(() => {
+                const expired = purgeExpiredBolos();
+                renderBolo();
+                renderCentrala();
+                if (expired) showToast(`Automatycznie usunięto wygasłe BOLO: ${expired}.`);
+            }, 60000);
+        });
+    </script>
+</body>
+</html>
